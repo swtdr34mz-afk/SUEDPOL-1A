@@ -355,6 +355,23 @@ int main(int argc, char **argv)
         CHECK(silent <= 3, "%d of 60 mutations are silent", silent);
     }
 
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        e.set(AENV_D, 1.0f);                             /* (DECAY at max: the A1's sustain) */
+        e.set(AENV_R, 1.0f);
+        run(e, 4410, 256);
+        e.noteOn(60, 0.8f);
+        run(e, 22050, 256);
+        e.noteOff(60);
+        run(e, 44100, 256);                              /* one second after the key */
+        Stats a = run(e, 4410, 256);
+        std::printf("  release max: rms %.4f a second after the key\n", a.rms);
+        CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
+    }
+
     if (failures == 0)
         std::printf("all good\n");
     return failures == 0 ? 0 : 1;
