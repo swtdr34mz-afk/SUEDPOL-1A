@@ -374,5 +374,33 @@ int main(int argc, char **argv)
 
     if (failures == 0)
         std::printf("all good\n");
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord). Compared
+       with the same keys on the new patch alone, so a patch that rings on by design does not count */
+    {
+        Engine e;
+        e.prepare(48000.0);
+        std::vector<float> bl(256), br(256), pv(NPARAMS);
+        auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
+        const int N = numPresets();
+        for (int k = 0; k < N; k++) {
+            e.panic(); go(256);
+            presetValues(k, pv.data()); load(e, pv.data());
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(4800);
+            presetValues((k + 1) % N, pv.data()); load(e, pv.data());
+            go(2400);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            int a = e.voicesSounding();
+            e.panic(); go(256);
+            presetValues((k + 1) % N, pv.data()); load(e, pv.data());
+            e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
+            go(7200);
+            e.noteOff(60); e.noteOff(64);
+            go(48000 * 12);
+            int b = e.voicesSounding();
+            CHECK(a <= b, "patch %d -> %d while keys are held: %d voices still sound (%d without the change)", k, (k + 1) % N, a, b);
+        }
+    }
     return failures == 0 ? 0 : 1;
 }
