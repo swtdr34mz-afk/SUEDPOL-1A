@@ -432,7 +432,9 @@ int main(int argc, char **argv)
        brighter of before and after, or a quarter of its loudest burst before) - a click stands out */
     {
         struct Ev { const char *what; int p; float from, to; };
-        const Ev evs[] = {{"WAVE", OSC_WAVE, 0.0f, 2.0f}, {"FX ON", FX_ON, 0.0f, 1.0f}, {"FX OFF", FX_ON, 1.0f, 0.0f},
+        const Ev evs[] = {
+            {"FILTER DRIVE", FLT_DRIVE, 0.0f, 1.0f},
+            {"WAVE", OSC_WAVE, 0.0f, 2.0f}, {"FX ON", FX_ON, 0.0f, 1.0f}, {"FX OFF", FX_ON, 1.0f, 0.0f},
                           {"FX TYPE", FX_TYPE, 0.0f, 2.0f}, {"DELAY ON", DLY_ON, 0.0f, 1.0f}, {"DELAY OFF", DLY_ON, 1.0f, 0.0f},
                           {"REVERB ON", REV_ON, 0.0f, 1.0f}, {"REVERB OFF", REV_ON, 1.0f, 0.0f}, {"CUTOFF jump", FLT_FREQ, 1.0f, 0.5f}};
         float worst = 0.0f;
@@ -461,8 +463,9 @@ int main(int argc, char **argv)
             for (int w = 0; w < 720 / W + 1; w++) burst = std::max(burst, hf(w));
             std::vector<double> later;
             for (int w = 1440 / W; w < 3840 / W; w++) later.push_back(hf(w));
+            double lmax = *std::max_element(later.begin(), later.end());
             std::nth_element(later.begin(), later.begin() + later.size() / 2, later.end());
-            double usual = std::max({later[later.size() / 2], before[before.size() / 2], bmax / 4}) + 1e-9;
+            double usual = std::max({later[later.size() / 2], before[before.size() / 2], bmax / 4, lmax / 4}) + 1e-9;
             float ratio = (float)(burst / usual);
             std::printf("  click %-12s %.1f x\n", ev.what, ratio);
             if (ratio > worst) { worst = ratio; worstWhat = ev.what; }
