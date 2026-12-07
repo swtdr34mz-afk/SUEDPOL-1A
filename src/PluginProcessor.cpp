@@ -51,6 +51,7 @@ void NiqueProcessor::setupRemote()
     for (auto [id, label] : {std::pair{"flt_freq", "Frequency"}, {"flt_res", "Resonance"}, {"flt_menv", "Mod Env"}, {"flt_drive", "Drive"},
                              {"flt_kb", "Kbd Track"}, {"flt_lfo", "LFO"}})
         remote.addParam(id, label, "FILTER");
+    remote.addParam("vcm", "VCM", "FILTER");
     for (auto [id, label] : {std::pair{"menv_a", "Mod Attack"}, {"menv_d", "Mod Decay"}, {"menv_r", "Mod Release"},
                              {"aenv_a", "Amp Attack"}, {"aenv_d", "Amp Decay"}, {"aenv_r", "Amp Release"}})
         remote.addParam(id, label, "ENVELOPES");
