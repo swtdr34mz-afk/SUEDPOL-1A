@@ -176,6 +176,9 @@ for e, n, s in MORPH:
 CH("CH_QUALITY", ["2X", "4X", "8X"])
 P("QUALITY", "quality", "OVERSAMPLING", "Quality", "K_CH", "CH_QUALITY", default=1)
 
+# VCM: each voice card its own small character (swtd_vcm.h; 0: off)
+P("VCM", "vcm", "VCM", "VCM", default=0)
+
 # -------------------------------------------------------------------------------------------------- output ---
 ids = [r[1] for r in rows]
 assert len(ids) == len(set(ids))

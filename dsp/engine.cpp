@@ -6,6 +6,7 @@
 #include "fx.h"
 #include "maps.h"
 #include "waves.h"
+#include "swtd_vcm.h"
 #include <algorithm>
 #include <atomic>
 
@@ -184,6 +185,8 @@ struct Impl {
     float fsI = 88200.0f;                /* the voices' rate */
 
     Voice v[NV];
+    swtd_vcm_card_t vcm[NV] = {};         /* VCM: a card per voice */
+    float vcmAt = -1.0f;
     uint32_t ageCount = 0;
     int groupCount = 0;
 
@@ -722,11 +725,17 @@ struct Impl {
     /* ----------------------------------------------------------------------------------------- a voice --- */
     void renderVoice(Voice &x, int m, float dtBlock)
     {
-        const float vel = x.vel, fs = fsI;
+        /* VCM: this voice's card (made again only when the amount changes) */
+        if (val[VCM] != vcmAt) {
+            vcmAt = val[VCM];
+            swtd_vcm_make(vcm, NV, 1, swtd_vcm_seed("suedpol-1a"), vcmAt);
+        }
+        const swtd_vcm_card_t &vc = vcm[&x - v];
+        const float vel = x.vel, fs = fsI, fsE = fsI * vc.env;   /* (VCM: its envelopes a shade quicker or slower) */
         /* the envelopes' rates for this step */
-        auto per = [fs](float sec) { return std::exp(-6.9078f / std::max(1.0f, sec * fs)); };
+        auto per = [fsE](float sec) { return std::exp(-6.9078f / std::max(1.0f, sec * fsE)); };
         float aA = eff(AENV_A, vel), aD = eff(AENV_D, vel), aR = eff(AENV_R, vel);
-        auto att = [fs](float sec) { return 1.0f - std::exp(-1.35f / std::max(1.0f, sec * fs)); };
+        auto att = [fsE](float sec) { return 1.0f - std::exp(-1.35f / std::max(1.0f, sec * fsE)); };
         x.amp.attK = att(map::ampAttack(aA));
         x.amp.sus = map::isSustain(aD);
         x.amp.decK = per(map::ampDecay(aD));
@@ -763,7 +772,7 @@ struct Impl {
         }
         /* the analogue wander: a slow random walk of a few cents, each voice its own */
         x.drift += (x.rng.bi() - x.drift) * std::min(1.0f, dtBlock * 1.2f);
-        float semis = x.pitch + 12.0f * (float)(ch(OCTAVE) - 2) + bend + x.detune + vib + x.tuneOff + 0.04f * x.drift;
+        float semis = x.pitch + 12.0f * (float)(ch(OCTAVE) - 2) + bend + x.detune + vib + x.tuneOff + 0.04f * x.drift + vc.cents * 0.01f;
 
         /* the oscillators */
         const int wv = std::min(46, std::max(0, ch(OSC_WAVE)));
@@ -826,14 +835,14 @@ struct Impl {
         /* the filter */
         const int ft = std::min(5, std::max(0, ch(FLT_TYPE)));
         static const float KB[4] = {0.0f, 1.0f / 3.0f, 2.0f / 3.0f, 1.0f};
-        const float cutNew = std::log2(map::filterHz(eff(FLT_FREQ, vel))) + x.cutOff +
+        const float cutNew = std::log2(map::filterHz(eff(FLT_FREQ, vel))) + x.cutOff + vc.cutoff +
                              KB[std::min(3, std::max(0, ch(FLT_KB)))] * (x.pitch - 60.0f) / 12.0f;
         const float cutPrev = x.cutLog < 0.0f ? cutNew : x.cutLog;   /* (ramped over the step: no steps heard) */
         x.cutLog = cutNew;
         const float fEnv = eff(FLT_MENV, vel) * 8.0f;
         float fLfo = eff(FLT_LFO, vel);
         fLfo = fLfo * fLfo * 6.0f;
-        const float res = eff(FLT_RES, vel), drive = eff(FLT_DRIVE, vel);
+        const float res = clampf(eff(FLT_RES, vel) + vc.reso, 0.0f, 1.0f), drive = eff(FLT_DRIVE, vel);
         const float cutMax = std::log2(0.42f * fs), cutMin = std::log2(14.0f);
         /* the resonance: the state-variable ones to the edge of oscillation, the ladders past it (self-oscillating,
          * held by their saturation); the diode ladder never, and weaker down low */
@@ -842,7 +851,7 @@ struct Impl {
         const float kSvf = 2.0f * r1 * (1.0f - 0.15f * res) - 0.04f * r12 * r12 * r12;   /* (just under 0 at the top) */
         const float kNorm = std::max(kSvf, 0.12f);   /* (BP's level: the peak's, but not to nothing as it rings) */
         const float kLad = ft == 2 ? 4.3f * res : 4.12f * res;
-        const float lvl = map::level(eff(OUT_LEVEL, vel));
+        const float lvl = map::level(eff(OUT_LEVEL, vel)) * vc.level;
         const float velGain = sw(AENV_VEL) ? 0.12f + 0.88f * std::pow(vel, 1.3f) : 1.0f;
         const float gainL = 0.42f * lvl * velGain * x.gl, gainR = 0.42f * lvl * velGain * x.gr;
         const float dGain = 1.0f + 9.0f * drive * drive, dComp = (1.0f + drive) / (1.0f + 2.5f * drive);

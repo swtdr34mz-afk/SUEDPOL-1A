@@ -208,7 +208,7 @@ void NiqueEditor::place(bool compact)
     sized = false;
     page.setSize(w, h);
     zoom.setPanelSize((float)w, (float)h);   /* (the section zoom: this layout's sections) */
-    zoom.setSections(zoomSections());
+    zoom.setSections(swtd::HelpSettings::zoom() ? zoomSections() : std::vector<szoom::Section>());   /* (on / off in the ?) */
     header->setBounds(0, 0, w, compact ? 112 : 64);
     proc.uiLayout = compact ? 1 : 0;
     float fit = 1.0f;
@@ -533,6 +533,8 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
     timerCallback();
     startTimerHz(30);
     addAndMakeVisible(help);
+    help.withZoom();
+    help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? zoomSections() : std::vector<szoom::Section>()); };
     placeHelp();
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
