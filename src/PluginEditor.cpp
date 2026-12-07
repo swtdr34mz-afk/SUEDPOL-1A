@@ -368,11 +368,12 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
     {
         auto *bend = add(new Endless(a, "bend", ui, [](int c) { return c == 0 ? String("oFF") : c == 15 ? String("-12") : c == 16 ? String("-24") : String(PARAMS[BEND].choices[c]); },
                                      [](int c) { return String(PARAMS[BEND].choices[c]) + (c == 0 ? "" : c < 15 ? " semitones" : " (up / down)"); }),
-                         {296, 436, 92, 54}, {593, r2 + 52, 74, 54});
+                         {296, 428, 92, 52}, {593, r2 + 50, 74, 52});
         bend->knob = false;
         bend->ghost = 3;
         bend->legend = "BEND RANGE";
     }
+    knob("vcm", "VCM", {302, 482, 80, 64}, {593, r2 + 104, 74, 62});   /* (each voice card its own small character; 0: off) */
 
     /* --------------------------------------------------------------------------------- LFO --- */
     cdx = -197;
