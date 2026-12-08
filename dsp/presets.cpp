@@ -9,6 +9,29 @@
 #include <cstring>
 #include <string>
 
+/* Reads a number like "0.75", "-12", "1e-3" with a '.' always - unlike atof, whatever the
+   system's language (with a comma locale such as Polish, atof("0.75") gives 0). */
+static double swtd_num(const char *s)
+{
+    double sign = 1.0, v = 0.0, scale = 1.0;
+    while (*s == ' ') s++;
+    if (*s == '-') { sign = -1.0; s++; } else if (*s == '+') s++;
+    while (*s >= '0' && *s <= '9') v = v * 10.0 + (*s++ - '0');
+    if (*s == '.' || *s == ',') {
+        s++;
+        while (*s >= '0' && *s <= '9') { scale *= 0.1; v += (*s++ - '0') * scale; }
+    }
+    if (*s == 'e' || *s == 'E') {
+        int es = 1, e = 0;
+        s++;
+        if (*s == '-') { es = -1; s++; } else if (*s == '+') s++;
+        while (*s >= '0' && *s <= '9') e = e * 10 + (*s++ - '0');
+        while (e-- > 0) v = es > 0 ? v * 10.0 : v / 10.0;
+    }
+    return sign * v;
+}
+
+
 namespace nq
 {
 namespace
@@ -269,7 +292,7 @@ void apply(float *v, const char *spec)
         } else if (d.kind == K_SW)
             v[p] = (value == "on" || value == "1") ? 1.0f : 0.0f;
         else
-            v[p] = (float)std::atof(value.c_str());
+            v[p] = (float)swtd_num(value.c_str());
     }
 }
 } // namespace

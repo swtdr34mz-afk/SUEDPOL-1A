@@ -1,3 +1,4 @@
+#include <clocale>
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (NIQUE D0) */
 /* The engine's tests, without JUCE: every program at three rates, any buffer size the same, every parameter swept,
@@ -146,6 +147,25 @@ int main(int argc, char **argv)
         CHECK(morphOf(MORPHS[m].target) == m, "morph %d", m);
 
     std::vector<float> v((size_t)NPARAMS);
+
+    /* the programs read the same under a language with a comma for decimals (Polish, German ...) */
+    {
+        std::vector<float> c((size_t)NPARAMS);
+        const char *comma[] = {"pl_PL.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8"};
+        for (const char *loc : comma)
+            if (std::setlocale(LC_ALL, loc)) {
+                for (int k = 0; k < numPresets(); k++) {
+                    std::setlocale(LC_ALL, "C");
+                    presetValues(k, c.data());
+                    std::setlocale(LC_ALL, loc);
+                    presetValues(k, v.data());
+                    CHECK(c == v, "program %d reads differently under %s", k, loc);
+                }
+                std::printf("programs checked under %s\n", loc);
+                break;
+            }
+        std::setlocale(LC_ALL, "C");
+    }
 
     /* every program, three rates */
     std::printf("%-18s %8s %8s\n", "program", "peak", "rms");
