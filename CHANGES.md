@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.8.1
 - Fixed: on systems set to a language that writes decimals with a comma (Polish, German, French ...), the presets loaded with the filter closed and some stayed silent - they now load correctly in every language (Linux especially)
 
 ## 1.8.0
