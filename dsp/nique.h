@@ -84,6 +84,13 @@ public:
     void allNotesOff();
     void panic();                        /* silent at once: the voices, the effects' tails */
     void bend(float v);                  /* -1..1 */
+    /* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74:
+       its filter) come on its channel; channel 1 stays for everything. noteChannel: the next note-on's channel */
+    void setMpe(bool on);
+    void noteChannel(int ch);
+    void mpeBend(int ch, float v);
+    void mpePressure(int ch, float v);
+    void mpeSlide(int ch, float v);
     void modWheel(float v);              /* 0..1: the wheel's morph (and vibrato on WHEEL) */
     void tempo(double bpm);
     void position(double ppq, bool playing);

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE: switch it on in the preset menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
 
 ## 1.8.1
 - Fixed: on systems set to a language that writes decimals with a comma (Polish, German, French ...), the presets loaded with the filter closed and some stayed silent - they now load correctly in every language (Linux especially)
