@@ -95,6 +95,8 @@ struct Voice {
     float ph1 = 0.0f, ph2 = 0.0f, ph3 = 0.0f, pm = 0.0f;
     float inc1 = 0.0f;                   /* (the last block's, for the ramp) */
     float cutLog = 10.0f;                /* log2 of the cutoff, the last block's */
+    int mch = 0;                         /* MPE: its channel; its own bend, pressure, slide (around 0) */
+    float mbend = 0.0f, mpress = 0.0f, mslide = 0.0f;
     Env amp, mod;
     float lfoT = 0.0f, lfoSH = 0.0f;     /* the LFO's envelope mode: time since the note, its random value */
     float age_s = 0.0f;                  /* seconds since the note (delayed vibrato) */
@@ -185,6 +187,9 @@ struct Impl {
     float fsI = 88200.0f;                /* the voices' rate */
 
     Voice v[NV];
+    bool mpe = false;
+    int noteCh = 0;
+    float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};   /* MPE: each channel's last (slide around 0) */
     swtd_vcm_card_t vcm[NV] = {};         /* VCM: a card per voice */
     float vcmAt = -1.0f;
     uint32_t ageCount = 0;
@@ -282,6 +287,13 @@ struct Impl {
         x.note = note;
         x.vel = vel;
         x.group = group;
+        {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+            const bool own = mpe && noteCh >= 2;
+            x.mch = noteCh;
+            x.mbend = own ? chBend[noteCh] : 0.0f;
+            x.mpress = own ? chPress[noteCh] : 0.0f;
+            x.mslide = own ? chSlide[noteCh] : 0.0f;
+        }
         x.gate = true;
         x.age = ++ageCount;
         x.target = (float)note;
@@ -756,7 +768,7 @@ struct Impl {
         static const float BUP[17] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48, 2, 2};
         static const float BDN[17] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24, 48, 12, 24};
         int bi = std::min(16, std::max(0, ch(BEND)));
-        float bend = bendV >= 0.0f ? bendV * BUP[bi] : bendV * BDN[bi];
+        float bend = (bendV >= 0.0f ? bendV * BUP[bi] : bendV * BDN[bi]) + (mpe && x.mch >= 2 ? x.mbend * 48.0f : 0.0f);
         float vib = 0.0f;
         int vm = ch(VIBRATO);
         x.age_s += dtBlock;
@@ -836,6 +848,7 @@ struct Impl {
         const int ft = std::min(5, std::max(0, ch(FLT_TYPE)));
         static const float KB[4] = {0.0f, 1.0f / 3.0f, 2.0f / 3.0f, 1.0f};
         const float cutNew = std::log2(map::filterHz(eff(FLT_FREQ, vel))) + x.cutOff + vc.cutoff +
+                             (mpe && x.mch >= 2 ? x.mslide * 4.0f + x.mpress * 2.0f : 0.0f) +   /* (MPE: slide, pressure) */
                              KB[std::min(3, std::max(0, ch(FLT_KB)))] * (x.pitch - 60.0f) / 12.0f;
         const float cutPrev = x.cutLog < 0.0f ? cutNew : x.cutLog;   /* (ramped over the step: no steps heard) */
         x.cutLog = cutNew;
@@ -1111,6 +1124,29 @@ void Engine::sustain(bool down)
 void Engine::allNotesOff() { d->allNotesOff(); }
 void Engine::panic() { d->panic(); }
 void Engine::bend(float v) { d->bendV = clampf(v, -1.0f, 1.0f); }
+void Engine::setMpe(bool on) { d->mpe = on; }
+void Engine::noteChannel(int ch) { d->noteCh = ch >= 0 && ch <= 16 ? ch : 0; }
+void Engine::mpeBend(int ch, float x)
+{
+    if (!d->mpe || ch < 2 || ch > 16) { bend(x); return; }
+    d->chBend[ch] = clampf(x, -1.0f, 1.0f);
+    for (auto &v : d->v)
+        if (v.mch == ch) v.mbend = d->chBend[ch];
+}
+void Engine::mpePressure(int ch, float x)
+{
+    if (!d->mpe || ch < 2 || ch > 16) return;   /* (no aftertouch outside MPE) */
+    d->chPress[ch] = clampf(x, 0.0f, 1.0f);
+    for (auto &v : d->v)
+        if (v.mch == ch) v.mpress = d->chPress[ch];
+}
+void Engine::mpeSlide(int ch, float x)
+{
+    if (!d->mpe || ch < 2 || ch > 16) return;
+    d->chSlide[ch] = clampf(x, 0.0f, 1.0f) - 0.5f;
+    for (auto &v : d->v)
+        if (v.mch == ch) v.mslide = d->chSlide[ch];
+}
 void Engine::modWheel(float v) { d->wheelT = clampf(v, 0.0f, 1.0f); }
 void Engine::tempo(double bpm) { d->bpm = bpm > 10.0 && bpm < 1000.0 ? bpm : 120.0; }
 void Engine::position(double ppq, bool playing)

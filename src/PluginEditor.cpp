@@ -629,11 +629,14 @@ void NiqueEditor::programMenu()
     }
     m.addSeparator();
     m.addItem(-2, "Open the presets folder");
+    m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     SafePointer<NiqueEditor> self(this);
     m.showMenuAsync(PopupMenu::Options().withTargetComponent(header), [self](int r) {
         if (!self)
             return;
-        if (r > 0)
+        if (r == 900000)
+            self->proc.mpeOn = !self->proc.mpeOn.load();
+        else if (r > 0)
             self->proc.setCurrentProgram(r - 1);
         else if (r == -2) {
             NiqueProcessor::presetFolder().createDirectory();

@@ -92,6 +92,7 @@ public:
     std::atomic<int> voices{0};
     std::atomic<int> uiLayout{0};          /* 0 NORMAL (wide), 1 4:3 */
     std::atomic<int> uiPalette{0};         /* 0 SIGNAL ORANGE, 1 PETROL */
+    std::atomic<bool> mpeOn{false};       /* MPE: each note its own bend, pressure and slide (saved with the project) */
     std::atomic<float> uiScale{-1.0f};    /* the window's size (-1: never set: as large as the screen allows) */
     std::atomic<bool> panicRequest{false};
 

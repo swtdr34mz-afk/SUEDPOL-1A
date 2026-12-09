@@ -250,21 +250,30 @@ void NiqueProcessor::prepareToPlay(double sampleRate, int)
 
 void NiqueProcessor::handleMidi(const juce::MidiMessage &m)
 {
-    if (m.isNoteOn())
+    const int ch = m.getChannel();
+    engine.setMpe(mpeOn.load());
+    if (m.isNoteOn()) {
+        engine.noteChannel(ch);
         engine.noteOn(m.getNoteNumber(), m.getFloatVelocity());
+        engine.noteChannel(0);
+    }
     else if (m.isNoteOff())
         engine.noteOff(m.getNoteNumber());
     else if (m.isPitchWheel()) {
         float b = (float)(m.getPitchWheelValue() - 8192) / 8192.0f;
-        engine.bend(b);
+        engine.mpeBend(ch, b);
         bendPos = 0.5f + 0.5f * b;
-    } else if (m.isAllSoundOff())
+    } else if (m.isChannelPressure())
+        engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);   /* (MPE only) */
+    else if (m.isAllSoundOff())
         engine.panic();
     else if (m.isAllNotesOff())
         engine.allNotesOff();
     else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
-        if (cc == 1) {
+        if (cc == 74 && mpeOn.load() && ch >= 2)
+            engine.mpeSlide(ch, (float)v / 127.0f);   /* (MPE slide: that note's) */
+        else if (cc == 1) {
             engine.modWheel((float)v / 127.0f);
             wheelPos = (float)v / 127.0f;
         } else if (cc == 64)
@@ -336,6 +345,7 @@ void NiqueProcessor::getStateInformation(juce::MemoryBlock &destData)
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
     state.setProperty("uiScale", uiScale.load(), nullptr);
+    state.setProperty("mpe", mpeOn.load(), nullptr);
     state.setProperty("uiVersion", 2, nullptr);
     state.setProperty("uiLayout", uiLayout.load(), nullptr);
     state.setProperty("uiPalette", uiPalette.load(), nullptr);   /* (2: the larger print; an older size is not kept) */
@@ -356,6 +366,7 @@ void NiqueProcessor::setStateInformation(const void *data, int sizeInBytes)
         if (xml->hasTagName(apvts.state.getType())) {
             auto state = juce::ValueTree::fromXml(*xml);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
+            mpeOn = (bool)state.getProperty("mpe", false);
             {
                 float u = (int)state.getProperty("uiVersion", 1) >= 2 ? (float)state.getProperty("uiScale", -1.0f) : -1.0f;
                 uiScale = u < 0.0f ? -1.0f : juce::jlimit(0.4f, 1.5f, u);
