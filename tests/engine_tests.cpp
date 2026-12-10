@@ -128,6 +128,7 @@ static Stats phrase(Engine &e, int sr, int blockSize, std::vector<float> *kl = n
 
 int main(int argc, char **argv)
 {
+    CHECK(nq::numPresets() == 4 && std::strcmp(nq::presetName(0), "INIT PATCH") == 0, "factory: INIT + 3 SIGNATURE");
     std::string wavDir;
     for (int i = 1; i + 1 < argc; i++)
         if (std::strcmp(argv[i], "--wav") == 0)
@@ -154,11 +155,11 @@ int main(int argc, char **argv)
         const char *comma[] = {"pl_PL.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8"};
         for (const char *loc : comma)
             if (std::setlocale(LC_ALL, loc)) {
-                for (int k = 0; k < numPresets(); k++) {
+                for (int k = 0; k < numLegacy(); k++) {
                     std::setlocale(LC_ALL, "C");
-                    presetValues(k, c.data());
+                    legacyValues(k, c.data());
                     std::setlocale(LC_ALL, loc);
-                    presetValues(k, v.data());
+                    legacyValues(k, v.data());
                     CHECK(c == v, "program %d reads differently under %s", k, loc);
                 }
                 std::printf("programs checked under %s\n", loc);
@@ -170,21 +171,21 @@ int main(int argc, char **argv)
     /* every program, three rates */
     std::printf("%-18s %8s %8s\n", "program", "peak", "rms");
     for (int sr : {44100, 48000, 96000}) {
-        for (int k = 0; k < numPresets(); k++) {
+        for (int k = 0; k < numLegacy(); k++) {
             Engine e;
             e.prepare(sr);
-            presetValues(k, v.data());
+            legacyValues(k, v.data());
             load(e, v.data());
             std::vector<float> kl, kr;
             bool keep = !wavDir.empty() && sr == 48000;
             Stats s = phrase(e, sr, 512, keep ? &kl : nullptr, keep ? &kr : nullptr);
-            CHECK(s.finite, "%s at %d: not finite", presetName(k), sr);
-            CHECK(s.peak < 1.6f, "%s at %d: too loud (%.2f)", presetName(k), sr, s.peak);
-            CHECK(s.peak > 0.02f, "%s at %d: silent (%.4f)", presetName(k), sr, s.peak);
+            CHECK(s.finite, "%s at %d: not finite", legacyName(k), sr);
+            CHECK(s.peak < 1.6f, "%s at %d: too loud (%.2f)", legacyName(k), sr, s.peak);
+            CHECK(s.peak > 0.02f, "%s at %d: silent (%.4f)", legacyName(k), sr, s.peak);
             if (sr == 48000)
-                std::printf("%-18s %8.3f %8.3f\n", presetName(k), s.peak, s.rms);
+                std::printf("%-18s %8.3f %8.3f\n", legacyName(k), s.peak, s.rms);
             if (keep) {
-                std::string name = presetName(k);
+                std::string name = legacyName(k);
                 for (char &c : name)
                     if (c == ' ' || c == '/')
                         c = '_';
@@ -195,7 +196,7 @@ int main(int argc, char **argv)
 
     /* any buffer size: the same samples */
     {
-        presetValues(2, v.data());
+        legacyValues(2, v.data());
         std::vector<float> a, b, al, bl;
         for (int bs : {512, 37}) {
             Engine e;
@@ -242,7 +243,7 @@ int main(int argc, char **argv)
     {
         Engine e;
         e.prepare(48000);
-        presetValues(3, v.data());
+        legacyValues(3, v.data());
         v[FX_ON] = v[DLY_ON] = v[REV_ON] = 1.0f;
         load(e, v.data());
         for (int n : {40, 52, 59, 64, 71})
@@ -264,7 +265,7 @@ int main(int argc, char **argv)
     {
         Engine e;
         e.prepare(48000);
-        presetValues(0, v.data());
+        legacyValues(0, v.data());
         v[ARP_RUN] = 1.0f;
         v[ARP_SYNC] = 0.0f;
         v[AENV_R] = 0.0f;
@@ -351,7 +352,7 @@ int main(int argc, char **argv)
     {
         int silent = 0;
         for (uint32_t seed = 1; seed <= 60; seed++) {
-            presetValues((int)(seed % (uint32_t)numPresets()), v.data());
+            legacyValues((int)(seed % (uint32_t)numLegacy()), v.data());
             v[ARP_RUN] = 0.0f;
             if (seed % 2)
                 mutate(v.data(), seed, MS_NONE);
@@ -402,19 +403,19 @@ int main(int argc, char **argv)
         e.prepare(48000.0);
         std::vector<float> bl(256), br(256), pv(NPARAMS);
         auto go = [&](int n) { for (int d = 0; d < n; d += 256) e.render(bl.data(), br.data(), std::min(256, n - d)); };
-        const int N = numPresets();
+        const int N = numLegacy();
         for (int k = 0; k < N; k++) {
             e.panic(); go(256);
-            presetValues(k, pv.data()); load(e, pv.data());
+            legacyValues(k, pv.data()); load(e, pv.data());
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(4800);
-            presetValues((k + 1) % N, pv.data()); load(e, pv.data());
+            legacyValues((k + 1) % N, pv.data()); load(e, pv.data());
             go(2400);
             e.noteOff(60); e.noteOff(64);
             go(48000 * 12);
             int a = e.voicesSounding();
             e.panic(); go(256);
-            presetValues((k + 1) % N, pv.data()); load(e, pv.data());
+            legacyValues((k + 1) % N, pv.data()); load(e, pv.data());
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(7200);
             e.noteOff(60); e.noteOff(64);
@@ -433,7 +434,7 @@ int main(int argc, char **argv)
         for (int it = 0; it < 120; it++) {
             Engine e;
             e.prepare(48000.0);
-            presetValues(it % numPresets(), pv.data());
+            legacyValues(it % numLegacy(), pv.data());
             if (it >= 30)
                 for (int k = 0; k < NPARAMS; k++) pv[(size_t)k] = rv(k);
             load(e, pv.data());
@@ -463,7 +464,7 @@ int main(int argc, char **argv)
             Engine e;
             e.prepare(48000.0);
             std::vector<float> pv(NPARAMS);
-            presetValues(0, pv.data());
+            legacyValues(0, pv.data());
             if (ev.p == FX_TYPE) pv[FX_ON] = 1.0f;
             pv[(size_t)ev.p] = ev.from;
             load(e, pv.data());
@@ -498,7 +499,7 @@ int main(int argc, char **argv)
     {
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
-            e.prepare(48000.0); { std::vector<float> pv(NPARAMS); presetValues(0, pv.data()); load(e, pv.data()); }
+            e.prepare(48000.0); { std::vector<float> pv(NPARAMS); legacyValues(0, pv.data()); load(e, pv.data()); }
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);

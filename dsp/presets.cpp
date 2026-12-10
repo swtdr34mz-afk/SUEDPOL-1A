@@ -297,16 +297,24 @@ void apply(float *v, const char *spec)
 }
 } // namespace
 
-int numPresets() { return N_PRESETS; }
-const char *presetName(int k) { return k >= 0 && k < N_PRESETS ? PRESETS[k].name : ""; }
-const char *presetGroup(int k) { return k >= 0 && k < N_PRESETS ? PRESETS[k].group : ""; }
+int numLegacy() { return N_PRESETS; }
+const char *legacyName(int k) { return k >= 0 && k < N_PRESETS ? PRESETS[k].name : ""; }
+const char *legacyGroup(int k) { return k >= 0 && k < N_PRESETS ? PRESETS[k].group : ""; }
 
-void presetValues(int k, float *out)
+void legacyValues(int k, float *out)
 {
     initSound(out);
     if (k >= 0 && k < N_PRESETS)
         apply(out, PRESETS[k].spec);
 }
+
+/* the factory: the INIT PATCH and three SIGNATURE sounds to learn from (WARM PAD pad, SYNTH BRASS poly, FAT BASS bass) -
+ * the rest is the player's to make; the old bank stays as legacy (Programs/Legacy for earlier players, the tests) */
+static const int PICK[4] = {0, 20, 30, 10};
+int numPresets() { return 4; }
+const char *presetName(int k) { return k == 0 ? "INIT PATCH" : k > 0 && k < 4 ? PRESETS[PICK[k]].name : ""; }
+const char *presetGroup(int k) { return k == 0 ? "INIT" : k > 0 && k < 4 ? "SIGNATURE" : ""; }
+void presetValues(int k, float *out) { legacyValues(PICK[k >= 0 && k < 4 ? k : 0], out); }
 
 /* (for the tests: every token of every program names a parameter and a value it has) */
 int presetProblems(char *msg, int n)
