@@ -217,8 +217,14 @@ void DelayUnit::process(float *l, float *r, int n, float seconds, int fbLevel, b
             dry = 1.0f;
             wt = 0.0f;
         }
-        l[i] = l[i] * dry + y[0] * wt;
-        r[i] = r[i] * dry + y[1] * wt;
+        float g1 = 1.0f, g2 = 1.0f;
+        if (ping) {   /* (the second side's echoes come a feedback quieter by nature: evened out, so the repeats sit as loud left as right) */
+            const float g = fbk > 0.35f ? fbk : 0.35f;
+            g1 = std::sqrt((1.0f + fbk * fbk) / (1.0f + fbk * fbk / (g * g)));
+            g2 = g1 / g;
+        }
+        l[i] = l[i] * dry + y[0] * wt * g1;
+        r[i] = r[i] * dry + y[1] * wt * g2;
     }
 }
 
