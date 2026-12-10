@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - WARM PAD (pad), SYNTH BRASS (poly) and FAT BASS (bass). SÜDPOL 1A is an instrument to learn, not a preset dispenser
+
+## 1.9.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - WARM PAD (pad), SYNTH BRASS (poly) and FAT BASS (bass). SÜDPOL 1A is an instrument to learn, not a preset dispenser
 - Already had SÜDPOL 1A? Your own presets stay right where they are, and the old factory presets are kept for you in Presets/Legacy
 - New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 
