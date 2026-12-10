@@ -7,6 +7,7 @@
 #include "TipsText.h"
 #include "PluginProcessor.h"
 #include "SectionZoom.h"
+#include "SwtdWelcome.h"
 #include "ui/Controls.h"
 
 class NiqueEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -98,4 +99,5 @@ private:
     swtd::Tips tips { this, "nique-d0", kTips };
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "nique-d0" };
+    std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
 };

@@ -57,8 +57,12 @@ int morphOf(int param);                  /* the morph whose target is this param
 const char *waveLongName(int w);         /* "A6  EXPONENTIAL SAW" */
 const char *configLongName(int c);
 
-/* the factory programs */
+/* the factory programs: the INIT PATCH and three SIGNATURE sounds; legacy: the old bank */
 int numPresets();
+int numLegacy();
+const char *legacyName(int k);
+const char *legacyGroup(int k);
+void legacyValues(int k, float *out);
 const char *presetName(int k);
 const char *presetGroup(int k);          /* "LEAD", "BASS", ... */
 void presetValues(int k, float *out);    /* NPARAMS values */

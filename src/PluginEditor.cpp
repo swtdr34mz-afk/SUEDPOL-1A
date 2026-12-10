@@ -543,6 +543,21 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
         if (auto *k = dynamic_cast<nq::Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<nq::Key *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<nq::Selector *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<nq::Endless *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<nq::ActionKey *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("SUEDPOL 1A")) {
+        welcome::Card::Info wi;
+        wi.plugin = "SUEDPOL 1A";
+        wi.title = juce::String::fromUTF8("S\xc3\x9c" "DPOL 1A");
+        wi.glow = nq::col::green;
+        for (int i = 1; i < numPresets() && i <= 3; i++)
+            { juce::String n(presetName(i)); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<NiqueEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 NiqueEditor::~NiqueEditor()
@@ -563,6 +578,8 @@ void NiqueEditor::placeHelp()
 
 void NiqueEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     float s = (float)getWidth() / (float)(page.compact ? WC : W);
     zoom.resized();                          /* (the page's scale, or the zoomed section's) */

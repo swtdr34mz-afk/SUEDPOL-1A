@@ -2,6 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (SÜDPOL 1A) */
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 
 using namespace nq;
@@ -38,8 +40,9 @@ NiqueProcessor::NiqueProcessor()
 {
     for (int i = 0; i < NPARAMS; i++)
         raw.push_back(apvts.getRawParameterValue(paramId(i)));
+    keepLegacyBank();
     loadUserPresets();
-    setCurrentProgram(2);                /* (a program that sounds when the plugin opens) */
+    setCurrentProgram(0);                /* (a new instance starts from the INIT PATCH) */
     setupRemote();
 }
 
@@ -87,11 +90,41 @@ juce::File NiqueProcessor::presetFolder()
     return now.getChildFile("Presets");
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had SUEDPOL 1A (NIQUE D0) before keeps
+ * the old bank, written once as their own presets into Presets/Legacy (new players start without it). Their own presets
+ * are never touched. */
+void NiqueProcessor::keepLegacyBank()
+{
+    auto base = pdlg::docsOrAppData();
+    bool usedBefore = winsize::file("NIQUE-D0").existsAsFile() || winsize::file("NIQUE-D0-compact").existsAsFile()
+                      || base.getChildFile("SUEDPOL 1A").isDirectory() || base.getChildFile("NIQUE D0").isDirectory();
+    if (!welcome::firstRun("SUEDPOL 1A", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    std::vector<float> v((size_t)NPARAMS);
+    for (int k = 0; k < numLegacy(); k++) {
+        legacyValues(k, v.data());
+        juce::XmlElement xml("NIQUED0PRESET");
+        xml.setAttribute("name", juce::String(legacyName(k)));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < NPARAMS; i++)
+            xml.setAttribute(PARAMS[i].id, v[(size_t)i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(legacyName(k)) + ".nq0");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
+}
+
 void NiqueProcessor::loadUserPresets()
 {
     userPresets.clear();
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.nq0");
     files.sort();
+    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.nq0");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f)) {
             if (!xml->hasTagName("NIQUED0PRESET"))
