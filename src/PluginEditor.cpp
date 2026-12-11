@@ -534,6 +534,7 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
     place(proc.uiLayout.load() == 1);
     timerCallback();
     startTimerHz(30);
+    help.withManual(kManual, juce::String::fromUTF8("SÜDPOL 1A"));
     addAndMakeVisible(help);
     help.withZoom();
     help.onChange = [this] { zoom.setSections(swtd::HelpSettings::zoom() ? zoomSections() : std::vector<szoom::Section>()); };
