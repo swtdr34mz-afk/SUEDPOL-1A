@@ -5,6 +5,7 @@
  * pitch stick and the mod wheel. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SectionZoom.h"
 #include "SwtdWelcome.h"
