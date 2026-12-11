@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SÜDPOL 1A) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -640,8 +641,10 @@ void NiqueEditor::programMenu()
     flush();
     if (!proc.userPresets.empty()) {
         PopupMenu yours;
-        for (int i = numPresets(); i < proc.programCount(); i++)
-            yours.addItem(i + 1, String(i + 1).paddedLeft('0', 3) + "  " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+        swtd::presets::addGrouped(yours, proc.userCategories, proc.getCurrentProgram() - numPresets(), [&](PopupMenu &t, int u) {
+            int i = numPresets() + u;
+            t.addItem(i + 1, String(i + 1).paddedLeft('0', 3) + "  " + proc.getProgramName(i), true, i == proc.getCurrentProgram());
+        });
         m.addSubMenu("YOURS", yours);
     }
     m.addSeparator();
