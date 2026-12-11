@@ -6,6 +6,7 @@
 #include "SwtdWelcome.h"
 #include "WindowSize.h"
 #include "PluginEditor.h"
+#include "SwtdFolder.h"
 
 using namespace nq;
 
@@ -84,8 +85,7 @@ void NiqueProcessor::setupRemote()
 juce::File NiqueProcessor::presetFolder()
 {
     /* (until 2.12.2026 the plugin was NIQUE D0: its folder, if there is one, moves over once, presets and all) */
-    auto base = pdlg::docsOrAppData();
-    auto now = base.getChildFile("SUEDPOL 1A"), before = base.getChildFile("NIQUE D0");
+    auto now = swtd::folder::of("SUEDPOL 1A"), before = swtd::folder::of("NIQUE D0");
     if (!now.exists() && before.isDirectory())
         before.copyDirectoryTo(now);
     return now.getChildFile("Presets");
@@ -96,9 +96,8 @@ juce::File NiqueProcessor::presetFolder()
  * are never touched. */
 void NiqueProcessor::keepLegacyBank()
 {
-    auto base = pdlg::docsOrAppData();
     bool usedBefore = winsize::file("NIQUE-D0").existsAsFile() || winsize::file("NIQUE-D0-compact").existsAsFile()
-                      || base.getChildFile("SUEDPOL 1A").isDirectory() || base.getChildFile("NIQUE D0").isDirectory();
+                      || swtd::folder::of("SUEDPOL 1A").isDirectory() || swtd::folder::of("NIQUE D0").isDirectory();
     if (!welcome::firstRun("SUEDPOL 1A", usedBefore))
         return;
     auto folder = presetFolder().getChildFile("Legacy");
