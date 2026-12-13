@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.9.8
 - ADAA (antiderivative anti-aliasing) on the drive: far less aliasing on high notes when driven hard <!-- no-announce -->
 
 ## 1.9.7
