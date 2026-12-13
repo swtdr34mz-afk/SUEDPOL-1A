@@ -282,6 +282,9 @@ void NiqueProcessor::prepareToPlay(double sampleRate, int)
 
 void NiqueProcessor::handleMidi(const juce::MidiMessage &m)
 {
+    /* a learned CC comes first (the fixed CCs below skip it); an MPE note's own CCs stay the note's */
+    if (midiLearn.handle(m, *this, mpeOn && m.getChannel() >= 2))
+        return;
     const int ch = m.getChannel();
     /* MPE switches itself on: the controller's MPE message (RPN 6 on channel 1), or notes held on two member
        channels (2..16) at once */
@@ -401,6 +404,7 @@ void NiqueProcessor::getStateInformation(juce::MemoryBlock &destData)
             likeData.writeFloat(x);
     state.setProperty("likes", likeData.getMemoryBlock().toBase64Encoding(), nullptr);
     state.setProperty("likePos", likePos, nullptr);
+    midiLearn.save(state, *this);
     if (auto xml = state.createXml())
         copyXmlToBinary(*xml, destData);
 }
@@ -437,6 +441,7 @@ void NiqueProcessor::setStateInformation(const void *data, int sizeInBytes)
             }
             likePos = juce::jlimit(-1, (int)likes.size() - 1, (int)state.getProperty("likePos", -1));
             state.removeProperty("likes", nullptr);
+            midiLearn.load(state, *this);
             apvts.replaceState(state);
         }
 }
