@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- ADAA (antiderivative anti-aliasing) on the drive: far less aliasing on high notes when driven hard <!-- no-announce -->
 
 ## 1.9.7
 - Fixed: old hover-tip texts could stay on screen over the panel after the tip faded out (Windows, e.g. Studio One) until the window was resized. <!-- no-announce -->
