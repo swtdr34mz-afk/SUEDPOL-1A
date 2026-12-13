@@ -13,6 +13,11 @@ constexpr float PI = 3.14159265358979f, TWO_PI = 6.28318530717959f;
 
 inline float clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
 /* tanh, close enough for saturation (|err| < 0.002), no libm in the inner loops */
+inline float logcoshF(float x)          /* log(cosh x): the antiderivative of tanh (no overflow) */
+{
+    float a = std::fabs(x);
+    return a + std::log1p(std::exp(-2.0f * a)) - 0.69314718f;
+}
 inline float ftanh(float x)
 {
     x = clampf(x, -4.5f, 4.5f);

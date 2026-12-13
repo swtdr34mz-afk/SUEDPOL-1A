@@ -86,6 +86,7 @@ inline float fold(float x)
 }
 
 struct Voice {
+    float adu = 0.0f;                    /* DRIVE: its last input (ADAA) */
     bool on = false, gate = false;       /* sounding; the key (or its stand-in) down */
     int note = 60, group = 0;
     float vel = 0.8f;
@@ -1059,7 +1060,11 @@ struct Impl {
                 }
             }
             if (drive > 0.001f)
-                out = ftanh(out * dGain) * dComp;
+            {   /* tanh run with its antiderivative (ADAA): driven hard, far less aliasing */
+                float u = out * dGain, du = u - x.adu;
+                out = (std::fabs(du) > 1e-3f ? (logcoshF(u) - logcoshF(x.adu)) / du : ftanh(0.5f * (u + x.adu))) * dComp;
+                x.adu = u;
+            }
             L[i] += out * a * gainL;
             R[i] += out * a * gainR;
         }
