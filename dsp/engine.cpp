@@ -182,6 +182,25 @@ const float DLY_DIV_BEATS[17] = {2.0f, 1.0f, 0.5f, 0.25f, 0.125f, 0.0625f, 1.5f,
 
 struct Impl {
     float val[NPARAMS] = {};
+    /* knobs glide (two stages of 12 ms): a host's automation in big blocks and a knob's steps make no stairs, no
+       zipper; switches and choices jump. tg: the targets, s1: the first stage, val: the second (what the sound reads) */
+    float tg[NPARAMS] = {}, s1[NPARAMS] = {};
+    bool smLive = false;
+    static bool smOk(int p) { return PARAMS[p].kind == K_CONT || PARAMS[p].kind == K_BIP; }
+    void smRun()
+    {
+        smLive = true;
+        const float k = 1.0f - std::exp(-(float)BLOCK / (0.012f * (float)sr));
+        for (int p = 0; p < NPARAMS; p++) {
+            const float t = tg[p];
+            if (val[p] == t && s1[p] == t)
+                continue;
+            s1[p] += (t - s1[p]) * k;
+            val[p] += (s1[p] - val[p]) * k;
+            if (std::fabs(val[p] - t) < 1e-6f && std::fabs(s1[p] - t) < 1e-6f)
+                val[p] = s1[p] = t;
+        }
+    }
     int morph[NPARAMS] = {};             /* the morph of each parameter, -1 none */
     double sr = 44100.0;
     int os = 2;
@@ -238,7 +257,7 @@ struct Impl {
     Impl()
     {
         for (int i = 0; i < NPARAMS; i++) {
-            val[i] = PARAMS[i].def;
+            val[i] = tg[i] = s1[i] = PARAMS[i].def;
             morph[i] = morphOf(i);
         }
         rng.seed(0x5eed1u);
@@ -608,6 +627,7 @@ struct Impl {
     /* -------------------------------------------------------------------------------- the control step --- */
     void block()
     {
+        smRun();
         if (ch(QUALITY) != quality)        /* the oversampling changed: a new factor from the next sample on */
             setOversampling();
         const int m = BLOCK * os;
@@ -1085,6 +1105,8 @@ void Engine::prepare(double sampleRate)
     wave(0);                             /* (the tables: built now, not on the audio thread) */
     auto keep = std::make_unique<Impl>();
     std::copy(d->val, d->val + NPARAMS, keep->val);
+    std::copy(d->tg, d->tg + NPARAMS, keep->tg);
+    std::copy(d->s1, d->s1 + NPARAMS, keep->s1);
     d = std::move(keep);
     d->sr = sampleRate > 1000.0 ? sampleRate : 44100.0;
     d->setOversampling();
@@ -1100,8 +1122,10 @@ void Engine::set(int i, float v)
     v = clampf(v, 0.0f, paramMax(i));
     if (PARAMS[i].kind == K_SW)
         v = v >= 0.5f ? 1.0f : 0.0f;
-    float old = d->val[i];
-    d->val[i] = v;
+    float old = d->tg[i];
+    d->tg[i] = v;
+    if (!d->smLive || !Impl::smOk(i))
+        d->val[i] = d->s1[i] = v;
     if (old == v)
         return;
     if (i == ARP_RUN)
@@ -1117,7 +1141,7 @@ void Engine::set(int i, float v)
     }
 }
 
-float Engine::get(int i) const { return i >= 0 && i < NPARAMS ? d->val[i] : 0.0f; }
+float Engine::get(int i) const { return i >= 0 && i < NPARAMS ? d->tg[i] : 0.0f; }
 void Engine::noteOn(int note, float vel) { d->noteOn(note, vel); }
 void Engine::noteOff(int note) { d->noteOff(note); }
 void Engine::sustain(bool down)
