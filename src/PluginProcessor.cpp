@@ -278,6 +278,7 @@ void NiqueProcessor::prepareToPlay(double sampleRate, int)
 {
     engine.prepare(sampleRate);
     fresh = true;
+    std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
 }
 
 void NiqueProcessor::handleMidi(const juce::MidiMessage &m)
@@ -313,8 +314,10 @@ void NiqueProcessor::handleMidi(const juce::MidiMessage &m)
         bendPos = 0.5f + 0.5f * b;
     } else if (m.isChannelPressure())
         engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);   /* (MPE only) */
-    else if (m.isAllSoundOff())
+    else if (m.isAllSoundOff()) {
         engine.panic();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
+    }
     else if (m.isAllNotesOff())
         engine.allNotesOff();
     else if (m.isController()) {
@@ -349,8 +352,10 @@ void NiqueProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
         }
     }
     fresh = false;
-    if (panicRequest.exchange(false))
+    if (panicRequest.exchange(false)) {
         engine.panic();
+        std::fill(std::begin(mpeHeld), std::end(mpeHeld), 0);   /* (a lost note-off must not switch MPE on later) */
+    }
     float w = uiWheel.load(), b = uiBend.load();   /* the panel's wheel and stick */
     if (w >= 0.0f && w != lastWheelUi) {
         engine.modWheel(w);
@@ -392,6 +397,7 @@ void NiqueProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
+    state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
     state.setProperty("uiScale", uiScale.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
     state.setProperty("uiVersion", 2, nullptr);
@@ -415,6 +421,17 @@ void NiqueProcessor::setStateInformation(const void *data, int sizeInBytes)
         if (xml->hasTagName(apvts.state.getType())) {
             auto state = juce::ValueTree::fromXml(*xml);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
+            if (state.hasProperty("programName")) {   /* (a preset added or removed keeps the right one) */
+                const auto want = state.getProperty("programName").toString();
+                if (getProgramName(program) != want)
+                    for (int i = 0; i < programCount(); i++)
+                        if (getProgramName(i) == want) {
+                            program = i;
+                            break;
+                        }
+            }
+            state.removeProperty("programName", nullptr);
+            program = juce::jlimit(0, juce::jmax(0, programCount() - 1), program);   /* (never past the list: COMPARE reads it) */
             mpeOn = (bool)state.getProperty("mpe", false);
             {
                 float u = (int)state.getProperty("uiVersion", 1) >= 2 ? (float)state.getProperty("uiScale", -1.0f) : -1.0f;
