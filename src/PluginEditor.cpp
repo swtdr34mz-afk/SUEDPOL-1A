@@ -574,9 +574,9 @@ NiqueEditor::~NiqueEditor()
 void NiqueEditor::placeHelp()
 {
     if (getHeight() * 2 > getWidth())        /* (4:3: down in the strip, clear of the plate's edge) */
-        help.place(0.29f, 0.977f, 0.016f);
+        help.place(0.2805f, 0.977f, 0.016f);   /* ? + Ko-fi centred between PHONE and the blue lamp */
     else
-        help.place(0.3f, 0.963f, 0.016f);
+        help.place(0.2905f, 0.963f, 0.016f);   /* ? + Ko-fi centred between PHONE and the blue lamp */
 }
 
 void NiqueEditor::resized()
