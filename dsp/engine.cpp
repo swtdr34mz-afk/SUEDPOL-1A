@@ -805,7 +805,7 @@ struct Impl {
         }
         /* the analogue wander: a slow random walk of a few cents, each voice its own */
         x.drift += (x.rng.bi() - x.drift) * std::min(1.0f, dtBlock * 1.2f);
-        float semis = x.pitch + 12.0f * (float)(ch(OCTAVE) - 2) + bend + x.detune + vib + x.tuneOff + 0.04f * x.drift + vc.cents * 0.01f;
+        float semis = x.pitch + 12.0f * (float)(ch(OCTAVE) - 2) + bend + x.detune + vib + x.tuneOff + 0.04f * x.drift + swtd_vcm_cents(&vc, x.pitch) * 0.01f;
 
         /* the oscillators */
         const int wv = std::min(46, std::max(0, ch(OSC_WAVE)));
