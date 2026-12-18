@@ -5,6 +5,7 @@
  * files in Documents/SUEDPOL 1A/Presets), MIDI in (notes, pitch bend, the mod wheel, sustain, CC 120/121/123), the
  * host's tempo and position (MST CLK). And the sound's own tools: INIT, MUTATE, RANDOMIZE, LIKE. */
 #pragma once
+#include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "nique.h"
@@ -13,6 +14,9 @@
 
 class NiqueProcessor : public juce::AudioProcessor, public swtd::MidiLearnHost
 {
+public:
+    std::shared_ptr<void> uiKeep;   /* (the editor's drawn parts, see createEditor) */
+private:
 public:
     swtd::MidiLearn midiLearn;                   /* the plugin's own MIDI learn (saved with the project) */
     swtd::MidiLearn &getMidiLearn() override { return midiLearn; }
