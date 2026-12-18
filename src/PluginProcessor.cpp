@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SÜDPOL 1A) */
 #include "PluginProcessor.h"
+#include "SwtdGesture.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "SwtdWelcome.h"
@@ -206,9 +207,9 @@ void NiqueProcessor::setValues(const std::vector<float> &v)
         if (auto *p = apvts.getParameter(paramId(i))) {
             float n = p->convertTo0to1(v[(size_t)i]);
             if (std::fabs(p->getValue() - n) > 1e-7f) {
-                p->beginChangeGesture();
+                swtd::gestureBegin(p);
                 p->setValueNotifyingHost(n);
-                p->endChangeGesture();
+                swtd::gestureEnd(p);
             }
         }
 }

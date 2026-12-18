@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (SÜDPOL 1A) */
 #include "PluginEditor.h"
+#include "SwtdGesture.h"
 #include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
@@ -337,9 +338,9 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
     text({36, 264, 128, 12}, U("-2   -1    0   +1  +2"), 9.0f);
     auto octStep = [oct](int d) {
         int v = jlimit(0, 4, (int)std::lround(oct->convertFrom0to1(oct->getValue())) + d);
-        oct->beginChangeGesture();
+        swtd::gestureBegin(oct);
         oct->setValueNotifyingHost(oct->convertTo0to1((float)v));
-        oct->endChangeGesture();
+        swtd::gestureEnd(oct);
     };
     add(new ActionKey("<", [octStep](const ModifierKeys &) { octStep(-1); }), {40, 282, 50, 30});
     add(new ActionKey(">", [octStep](const ModifierKeys &) { octStep(1); }), {110, 282, 50, 30});
