@@ -600,7 +600,7 @@ void NiqueEditor::timerCallback()
     if (int i = watch.poll(proc); i >= 0) if (auto *rp = dynamic_cast<juce::RangedAudioParameter *>(proc.getParameters()[i])) touched(*rp);
     for (size_t i = 0; i < syncPairs.size(); i++) {   /* MST CLK: the knob shows the divisions */
         bool synced = proc.apvts.getRawParameterValue(PARAMS[syncParams[i]].id)->load() >= 0.5f;
-        if (syncPairs[i].first->isVisible() == synced) {
+        if (syncPairs[i].first->isVisible() == synced || syncPairs[i].second->isVisible() != synced) {   /* (both: a new panel shows the two on one spot) */
             syncPairs[i].first->setVisible(!synced);
             syncPairs[i].second->setVisible(synced);
         }

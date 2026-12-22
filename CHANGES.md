@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: LFO RATE and the delay's TEMPO turn their own value right after the window opens (the hidden clock division knob lay on top and took the drag). <!-- no-announce -->
 - Fix: the endless knobs and the mouse wheel write one clean automation move each. <!-- no-announce -->
 - The window opens a little smaller the first time, so it fits into small screens and FL Studio's frame. <!-- no-announce -->
 
