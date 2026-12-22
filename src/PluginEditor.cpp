@@ -213,13 +213,15 @@ void NiqueEditor::place(bool compact)
     zoom.setSections(swtd::HelpSettings::zoom() ? zoomSections() : std::vector<szoom::Section>());   /* (on / off in the ?) */
     header->setBounds(0, 0, w, compact ? 112 : 64);
     proc.uiLayout = compact ? 1 : 0;
-    float fit = 1.0f;
+    float fit = 1.0f, first = 1.0f;   /* first: a window never sized before (a DAW puts its own frame round it) */
     if (auto *d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
         fit = jmin(1.25f, 0.96f * (float)d->userArea.getWidth() / (float)w, 0.88f * (float)d->userArea.getHeight() / (float)h);
+    if (auto *d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
+        first = jmin(1.0f, 0.7f * (float)d->userArea.getWidth() / (float)w, 0.7f * (float)d->userArea.getHeight() / (float)h);
     getConstrainer()->setFixedAspectRatio((double)w / (double)h);
     setResizeLimits(w * 2 / 5, h * 2 / 5, (int)(w * 1.5f), (int)(h * 1.5f));
     float s = placedOnce ? fit : kept;
-    s = s < 0.0f ? fit : jmin(s, jmax(fit, 0.4f));
+    s = s < 0.0f ? first : jmin(s, jmax(fit, 0.4f));
     placedOnce = true;
     sized = true;
     setSize((int)std::lround((float)w * jmax(0.4f, s)), (int)std::lround((float)h * jmax(0.4f, s)));

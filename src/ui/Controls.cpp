@@ -152,11 +152,15 @@ void Knob::mouseWheelMove(const MouseEvent &, const MouseWheelDetails &w)
     else if (ui.morph == 2 && mv)
         editing = mv;
     float base = editing == &param ? param.getValue() : jmax(0.0f, morphTarget(ui.morph) < 0.0f ? param.getValue() : morphTarget(ui.morph));
+    auto wheelTo = [this](RangedAudioParameter &p, float v) {   /* (one gesture per turn of the wheel, not one per notch) */
+        swtd::gestureTouch(this, &p);
+        p.setValueNotifyingHost(v);
+    };
     if (editing == &param)
-        att.setValueAsCompleteGesture(param.convertFrom0to1(jlimit(0.0f, 1.0f, base + step)));
+        wheelTo(param, jlimit(0.0f, 1.0f, base + step));
     else {
         float m = jlimit(0.0f, 1.0f, 0.5f + (jlimit(0.0f, 1.0f, base + step) - param.getValue()) * 0.5f);
-        (editing == mw ? attW : attV)->setValueAsCompleteGesture(editing->convertFrom0to1(m));
+        wheelTo(*editing, m);
     }
     ui.touched(*editing);
     editing = nullptr;
@@ -338,7 +342,7 @@ void Endless::paint(Graphics &g)
 void Endless::step(int d)
 {
     int n = count(), c = jlimit(0, n - 1, current() + d);
-    att.setValueAsCompleteGesture((float)c);
+    param.setValueNotifyingHost(param.convertTo0to1((float)c));   /* (inside the gesture of the drag or the wheel) */
     angle += 0.26f * (float)d;
     ui.touched(param);
     repaint();
@@ -379,6 +383,7 @@ void Endless::mouseDown(const MouseEvent &e)
     acc = 0.0f;
     lastY = e.position.y;
     dragged = false;
+    grip.take(&param);
     ui.touched(param);
 }
 
@@ -402,6 +407,7 @@ void Endless::mouseDrag(const MouseEvent &e)
 
 void Endless::mouseUp(const MouseEvent &e)
 {
+    grip.letGo();
     if (popup) {
         popup = false;
         return;
@@ -412,11 +418,10 @@ void Endless::mouseUp(const MouseEvent &e)
 
 void Endless::mouseWheelMove(const MouseEvent &, const MouseWheelDetails &w)
 {
-    float d = (w.deltaY != 0.0f ? w.deltaY : -w.deltaX) * (w.isReversed ? -1.0f : 1.0f);
-    if (d > 0.0f)
-        step(1);
-    else if (d < 0.0f)
-        step(-1);
+    if (const int n = swtd::wheelSteps(this, w)) {
+        swtd::gestureTouch(this, &param);
+        step(n);
+    }
 }
 
 /* ========================================================================================= ActionKey === */
