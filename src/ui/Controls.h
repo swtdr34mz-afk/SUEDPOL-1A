@@ -8,6 +8,7 @@
 #pragma once
 #include "Look.h"
 #include "../SwtdHelp.h"
+#include "../../common/SwtdGrip.h"
 
 namespace nq
 {
@@ -123,6 +124,7 @@ private:
     UiState &ui;
     std::function<juce::String(int)> shortName, longName, group;
     juce::ParameterAttachment att;
+    swtd::Grip grip;
     float acc = 0.0f, lastY = 0.0f, angle = 0.0f;
     bool dragged = false, popup = false;
     int count() const;
