@@ -167,6 +167,7 @@ public:
     void mouseDown(const juce::MouseEvent &) override;
     void mouseDrag(const juce::MouseEvent &) override;
     void mouseUp(const juce::MouseEvent &) override;
+    int looks() const { return (int)std::lround(get() * 1000.0f); }     /* what it shows: painted again only when that changed */
 
 private:
     bool spring;
@@ -188,6 +189,7 @@ public:
         auto r = getLocalBounds().toFloat();
         drawLed(g, r.getCentre(), jmin(r.getWidth(), r.getHeight()) * 0.3f, level(), colour);
     }
+    int looks() const { return (int)std::lround(level() * 60.0f); }
     std::function<float()> level;
     juce::Colour colour;
 
