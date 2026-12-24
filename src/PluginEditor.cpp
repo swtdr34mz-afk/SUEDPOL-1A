@@ -6,6 +6,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "../common/SwtdPicture.h"
 
 using namespace nq;
 using namespace juce;
@@ -77,7 +78,7 @@ void NiqueEditor::Page::paint(Graphics &g)
     const float sc = jlimit(1.0f, 6.0f, sharp.fullCapped(phys, (float)getWidth(), (float)getHeight()));
     if (!cache.isValid() || (!sharp.moving && std::fabs(sc - cacheScale) > 0.02f)) {
         cacheScale = sc;
-        cache = Image(Image::RGB, (int)std::ceil((float)getWidth() * sc), (int)std::ceil((float)getHeight() * sc), false);
+        cache = swtd::picture(Image::RGB, (int)std::ceil((float)getWidth() * sc), (int)std::ceil((float)getHeight() * sc), false);
         Graphics cg(cache);
         drawPanel(cg, getLocalBounds().toFloat(), sc);
         cg.addTransform(AffineTransform::scale(sc));
@@ -128,6 +129,14 @@ struct NiqueEditor::Header : Component {
     }
     Rectangle<float> nameRow(float x, float w) const { return {x, 8.0f, w, 18.0f}; }
     bool edited = false;
+    String shows() const      /* everything it shows, as one text */
+    {
+        const int p = ed.proc.getCurrentProgram();
+        String t;
+        t << (ed.proc.voices.load() > 0 ? 1 : 0) << '|' << p << '|' << (edited ? 1 : 0) << '|' << ed.proc.getProgramName(p) << '|' << ed.proc.numLikes() << '|' << ed.proc.likePos << '|' << ed.ui.morph;
+        if (ed.inHand) t << '|' << ed.inHand->getName(40) << '|' << ed.inHand->getCurrentValueAsText();
+        return t;
+    }
     void paint(Graphics &g) override
     {
         drawLogo(g, logo());
@@ -605,8 +614,17 @@ void NiqueEditor::timerCallback()
             syncPairs[i].second->setVisible(synced);
         }
     }
-    for (auto *c : live)
-        c->repaint();
+    /* what lives on the panel, painted again only when it would look different */
+    liveSeen.resize(live.size());
+    for (size_t i = 0; i < live.size(); i++) {
+        auto *c = live[i];
+        String now;
+        if (auto *l = dynamic_cast<Lamp *>(c)) now = String(l->looks());
+        else if (auto *w = dynamic_cast<Wheel *>(c)) now = String(w->looks());
+        else if (c == header) now = header->shows();
+        else now = String((int)std::lround(proc.apvts.getRawParameterValue("osc_config")->load())) + "|" + String((int)std::lround(proc.apvts.getRawParameterValue("osc_wave")->load()));
+        if (now != liveSeen[i]) { liveSeen[i] = now; c->repaint(); }
+    }
     static int tick = 0;                 /* the program's dot: changed since it was chosen */
     if (++tick % 10 == 0) {
         auto v = proc.programValues(proc.getCurrentProgram());

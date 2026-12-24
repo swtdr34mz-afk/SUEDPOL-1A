@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (SÜDPOL 1A) */
 #include "Look.h"
 #include "BinaryData.h"
+#include "../../common/SwtdPicture.h"
 
 namespace nq
 {
@@ -25,7 +26,7 @@ Store &get()
         store->t[1] = Typeface::createSystemTypefaceFor(BinaryData::FiraSansBold_ttf, BinaryData::FiraSansBold_ttfSize);
         store->t[2] = Typeface::createSystemTypefaceFor(BinaryData::FiraSansExtraBold_ttf, BinaryData::FiraSansExtraBold_ttfSize);
         store->t[3] = Typeface::createSystemTypefaceFor(BinaryData::AnonymousProBold_ttf, BinaryData::AnonymousProBold_ttfSize);
-        store->tag = ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
+        store->tag = swtd::soft(ImageFileFormat::loadFrom(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize));
     }
     return *store;
 }
@@ -79,7 +80,7 @@ static constexpr float LIGHT = -2.36f;   /* the light: from the top left (radian
 /* a grain at the screen's own pixels: n x n, tiling, speckles of light and dark (powder coat, enamel) */
 static Image grain(int n, float amount, uint32 seed)
 {
-    Image img(Image::ARGB, n, n, true);
+    Image img = swtd::picture(Image::ARGB, n, n, true);
     Image::BitmapData bd(img, Image::BitmapData::writeOnly);
     Random rnd((int64)seed);
     for (int y = 0; y < n; y++)

@@ -10,6 +10,7 @@
 #include "SectionZoom.h"
 #include "SwtdWelcome.h"
 #include "ui/Controls.h"
+#include "../common/SwtdPicture.h"
 
 class NiqueEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
@@ -68,6 +69,7 @@ private:
     struct Header;
     Header *header = nullptr;            /* (the page's) */
     std::vector<juce::Component *> live;  /* repainted by the timer */
+    std::vector<juce::String> liveSeen;      /* what each of them showed last */
     std::vector<std::pair<juce::Component *, juce::Component *>> syncPairs;   /* free / synced knob */
     std::vector<int> syncParams;
     juce::Component *ctrlHint = nullptr;
@@ -101,4 +103,5 @@ private:
     swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "nique-d0" };
     std::unique_ptr<welcome::Card> welcomeCard;   /* the first start of a new player (SwtdWelcome.h) */
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
 };

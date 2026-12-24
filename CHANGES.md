@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->
+- While you drag the window's corner the panel is only stretched, and drawn sharp again the moment you stop. <!-- no-announce -->
+- The lamps, the wheels and the header are only drawn when they change, not thirty times a second. <!-- no-announce -->
 
 ## 2.4
 - Fix: LFO RATE and the delay's TEMPO turn their own value right after the window opens (the hidden clock division knob lay on top and took the drag). <!-- no-announce -->
