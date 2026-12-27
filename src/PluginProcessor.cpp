@@ -34,6 +34,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout NiqueProcessor::createLayout
                 })));
         }
     }
+    /* VOICE LIMIT (not part of a sound: kept with the project; at the end of the list, so older projects and automation stay) */
+    layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{ "voice_limit", 1 }, "Voice Limit", 1, NVOICES, NVOICES,
+                                                         juce::AudioParameterIntAttributes().withStringFromValueFunction(
+                                                             [](int v, int) { return v >= NVOICES ? juce::String("Off") : juce::String(v); })));
     return layout;
 }
 
@@ -302,6 +306,7 @@ void NiqueProcessor::handleMidi(const juce::MidiMessage &m)
         } else if (ch >= 2 && m.isNoteOff() && mpeHeld[ch] > 0) mpeHeld[ch]--;
     }
     engine.setMpe(mpeOn.load());
+    engine.setVoiceLimit((int)std::lround(apvts.getRawParameterValue("voice_limit")->load()));
     if (m.isNoteOn()) {
         engine.noteChannel(ch);
         engine.noteOn(m.getNoteNumber(), m.getFloatVelocity());

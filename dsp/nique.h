@@ -73,6 +73,7 @@ void initSound(float *v);                /* INIT SOUND: a plain saw through an o
 void mutate(float *v, uint32_t seed, MorphSel m);      /* a near relative of the sound (or of its morph) */
 void randomize(float *v, uint32_t seed, MorphSel m);   /* anything at all (but playable) */
 
+constexpr int NVOICES = 64;              /* the voices (unison takes from these, not from the notes) */
 struct Impl;
 class Engine
 {
@@ -104,6 +105,7 @@ public:
     float lfoLevel() const;              /* 0..1 */
     float outLevel() const;              /* 0..1, the last block's peak */
     int voicesSounding() const;
+    void setVoiceLimit(int n);           /* never more voices than this at once (NVOICES: no limit) */
     float wheel() const;
 
 private:

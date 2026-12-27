@@ -83,6 +83,7 @@ static const swtd::ManLine kManual[] = {
     { 'H', "Extras", "" },
     { 'R', "MUTATE, RANDOM, LIKE", "Press MUTATE till you like it. Press LIKE. I wish life had a LIKE button for good moments." },
     { 'R', "Section zoom", "Click a section's name: it fills the window. Esc goes back." },
+    { 'R', "VOICE LIMIT", "Slow computer? Never more voices than this at once, so less CPU. The small display at the top, beside OVERSAMPLING. Kept with your project, not with the sound." },
     { 'R', "Any size", "Drag the window's corner. The size is remembered." },
     { 'R', "PHONE", "Switch it on, scan the QR code (same Wi-Fi): your phone becomes a remote. Nothing to install. EDIT on the phone builds your own page." },
     { 'H', "Mouse tricks", "" },
