@@ -310,10 +310,18 @@ int Endless::count() const
 {
     if (auto *c = dynamic_cast<AudioParameterChoice *>(&param))
         return c->choices.size();
+    if (auto *i = dynamic_cast<AudioParameterInt *>(&param))
+        return i->getRange().getLength() + 1;
     return 2;
 }
 
-int Endless::current() const { return (int)std::lround(param.convertFrom0to1(param.getValue())); }
+int Endless::lowest() const   /* (a number need not start at 0: entry 0 is its lowest) */
+{
+    auto *i = dynamic_cast<AudioParameterInt *>(&param);
+    return i != nullptr ? i->getRange().getStart() : 0;
+}
+
+int Endless::current() const { return (int)std::lround(param.convertFrom0to1(param.getValue())) - lowest(); }
 
 Rectangle<float> Endless::displayArea() const
 {
@@ -342,7 +350,7 @@ void Endless::paint(Graphics &g)
 void Endless::step(int d)
 {
     int n = count(), c = jlimit(0, n - 1, current() + d);
-    param.setValueNotifyingHost(param.convertTo0to1((float)c));   /* (inside the gesture of the drag or the wheel) */
+    param.setValueNotifyingHost(param.convertTo0to1((float)(c + lowest())));   /* (inside the gesture of the drag or the wheel) */
     angle += 0.26f * (float)d;
     ui.touched(param);
     repaint();
@@ -367,7 +375,7 @@ void Endless::menu()
     SafePointer<Endless> self(this);
     m.showMenuAsync(PopupMenu::Options().withTargetComponent(this).withMaximumNumColumns(4), [self](int r) {
         if (self && r > 0) {
-            self->att.setValueAsCompleteGesture((float)(r - 1));
+            self->att.setValueAsCompleteGesture((float)(r - 1 + self->lowest()));
             self->ui.touched(self->param);
         }
     });

@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- VOICE LIMIT, from 1 to all 64 voices, for a computer that is short of power: the small display at the top, beside OVERSAMPLING. Off as it comes, kept with your project and not with the sound. <!-- no-announce -->
+- 4:3 view: the frame of the text display is no longer cut off at the bottom. <!-- no-announce -->
 
 ## 2.6
 - Windows: dragging the window's corner is smooth again. One picture is stretched, and drawn sharp the moment you stop. <!-- no-announce -->

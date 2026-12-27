@@ -14,7 +14,7 @@ namespace nq
 {
 namespace
 {
-constexpr int NV = 64;                   /* the voices (unison takes from these, not from the notes) */
+constexpr int NV = NVOICES;
 constexpr int BLOCK = 16;                /* host samples a control step */
 constexpr int MAXOS = 8;
 
@@ -207,6 +207,7 @@ struct Impl {
     float fsI = 88200.0f;                /* the voices' rate */
 
     Voice v[NV];
+    int limit = NV;                      /* VOICE LIMIT: never more voices than this at once (NV: no limit) */
     bool mpe = false;
     int noteCh = 0;
     float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};   /* MPE: each channel's last (slide around 0) */
@@ -343,20 +344,28 @@ struct Impl {
         x.on = true;
     }
 
+    /* the voices there are: the limit, in whole stacks (a key always sounds whole, whatever the limit) */
+    int pool() const
+    {
+        const int n = unisonCount();
+        return limit < n ? n : limit - limit % n;
+    }
+
     Voice *freeVoice()
     {
+        const int N = pool();
         Voice *best = nullptr;
-        for (auto &x : v)                /* a silent one */
-            if (!x.on)
-                return &x;
-        for (auto &x : v)                /* the oldest released */
-            if (!x.gate && (!best || x.age < best->age))
-                best = &x;
+        for (int k = 0; k < N; k++)      /* a silent one */
+            if (!v[k].on)
+                return &v[k];
+        for (int k = 0; k < N; k++)      /* the oldest released */
+            if (!v[k].gate && (!best || v[k].age < best->age))
+                best = &v[k];
         if (best)
             return best;
-        for (auto &x : v)                /* the oldest */
-            if (!best || x.age < best->age)
-                best = &x;
+        for (int k = 0; k < N; k++)      /* the oldest */
+            if (!best || v[k].age < best->age)
+                best = &v[k];
         return best;
     }
 
@@ -423,6 +432,17 @@ struct Impl {
             for (int k = 0; k < n; k++)
                 startVoice(v[k], back, keyVel[back], 0, k, n, !legato, true);
         }
+    }
+
+    void setLimit(int n)
+    {
+        n = std::max(1, std::min(NV, n));
+        if (n == limit)
+            return;
+        limit = n;
+        for (int k = pool(); k < NV; k++)    /* (turned down while they sound: the voices above it let go) */
+            if (v[k].on && v[k].gate)
+                release(v[k]);
     }
 
     void releaseAllVoices()
@@ -1203,6 +1223,7 @@ void Engine::render(float *left, float *right, int n)
 
 float Engine::lfoLevel() const { return d->mLfo.load(); }
 float Engine::outLevel() const { return d->mOut.load(); }
+void Engine::setVoiceLimit(int n) { d->setLimit(n); }
 int Engine::voicesSounding() const { return d->mVoices.load(); }
 float Engine::wheel() const { return d->wheelS; }
 } // namespace nq

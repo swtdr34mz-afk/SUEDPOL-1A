@@ -125,7 +125,7 @@ struct NiqueEditor::Header : Component {
     Rectangle<float> likeNum() const { return {872.0f, 28.0f, 70.0f, 30.0f}; }
     Rectangle<float> read() const   /* (4:3: the second row) */
     {
-        return ed.page.compact ? Rectangle<float>{420.0f, 84.0f, 796.0f, 30.0f} : Rectangle<float>{1484.0f, 28.0f, 340.0f, 30.0f};
+        return ed.page.compact ? Rectangle<float>{516.0f, 84.0f, 700.0f, 30.0f} : Rectangle<float>{1580.0f, 28.0f, 244.0f, 30.0f};
     }
     Rectangle<float> nameRow(float x, float w) const { return {x, 8.0f, w, 18.0f}; }
     bool edited = false;
@@ -160,15 +160,21 @@ struct NiqueEditor::Header : Component {
         if (ed.inHand) {
             g.setFont(font(Face::mono, 17.0f));
             g.setColour(col::lcdText.withAlpha(0.7f));
-            g.drawText(ed.inHand->getName(40), read().reduced(12.0f, 0.0f), Justification::centredLeft, true);
+            /* (the value whole, the name in the room left of it: a long one a little narrower) */
+            auto area = read().reduced(10.0f, 0.0f);
+            const String val = ed.inHand->getCurrentValueAsText();
+            const float vw = jmin(area.getWidth() * 0.6f, GlyphArrangement::getStringWidth(g.getCurrentFont(), val) + 8.0f);
+            auto right = area.removeFromRight(vw);
+            g.drawFittedText(ed.inHand->getName(40), area.toNearestInt(), Justification::centredLeft, 1, 0.7f);
             g.setColour(col::lcdText);
-            g.drawText(ed.inHand->getCurrentValueAsText(), read().reduced(12.0f, 0.0f), Justification::centredRight, true);
+            g.drawText(val, right, Justification::centredRight, true);
         } else {
             g.setFont(font(Face::mono, 14.0f));
             g.setColour(col::lcdText.withAlpha(0.5f));
-            g.drawText(ed.ui.morph == 0 ? "TOUCH A CONTROL: ITS NAME AND VALUE"
-                                        : (ed.ui.morph == 1 ? "MORPH WHEEL: TURN A KNOB TO WHERE THE WHEEL TAKES IT"
-                                                            : "MORPH VELOCITY: TURN A KNOB TO WHERE A HARD KEY TAKES IT"),
+            const bool wide = ed.page.compact;   /* (the 4:3 header has room for a whole sentence) */
+            g.drawText(ed.ui.morph == 0 ? (wide ? "TOUCH A CONTROL: ITS NAME AND VALUE" : "TOUCH A CONTROL")
+                                        : (ed.ui.morph == 1 ? (wide ? "MORPH WHEEL: TURN A KNOB TO WHERE THE WHEEL TAKES IT" : "WHEEL: NOW TURN A KNOB")
+                                                            : (wide ? "MORPH VELOCITY: TURN A KNOB TO WHERE A HARD KEY TAKES IT" : "VELOCITY: TURN A KNOB")),
                        read().reduced(12.0f, 0.0f), Justification::centredLeft, true);
         }
     }
@@ -220,7 +226,7 @@ void NiqueEditor::place(bool compact)
     page.setSize(w, h);
     zoom.setPanelSize((float)w, (float)h);   /* (the section zoom: this layout's sections) */
     zoom.setSections(swtd::HelpSettings::zoom() ? zoomSections() : std::vector<szoom::Section>());   /* (on / off in the ?) */
-    header->setBounds(0, 0, w, compact ? 112 : 64);
+    header->setBounds(0, 0, w, compact ? 119 : 64);
     proc.uiLayout = compact ? 1 : 0;
     float fit = 1.0f, first = 1.0f;   /* first: a window never sized before (a DAW puts its own frame round it) */
     if (auto *d = Desktop::getInstance().getDisplays().getPrimaryDisplay())
@@ -324,10 +330,19 @@ NiqueEditor::NiqueEditor(NiqueProcessor &p) : AudioProcessorEditor(&p), proc(p)
         q->ghost = 1;
         q->legend = "OVERSAMPLING";
     }
+    {                                    /* VOICE LIMIT: the instrument's (kept with the project), not a sound's */
+        auto *q = add(new Endless(a, "voice_limit", ui, [](int c) { return c + 1 >= NVOICES ? String("oFF") : String(c + 1); },
+                                  [](int c) { return c + 1 >= NVOICES ? String("Off (all 64)") : String(c + 1) + (c == 0 ? " voice" : " voices"); }),
+                      {1414, 8, 92, 54}, {414, 64, 92, 54});
+        q->knob = false;
+        q->legendAbove = true;
+        q->ghost = 3;
+        q->legend = "VOICE LIMIT";
+    }
     {                                    /* the layout: NORMAL (wide) or 4:3 (for small screens) */
         auto *lay = add(new ActionKey("4:3", [this](const ModifierKeys &) { place(!page.compact); },
                                       [this] { return page.compact ? 1.0f : 0.0f; }),
-                        {1416, 8, 60, 50}, {1160, 8, 60, 50});
+                        {1512, 8, 60, 50}, {1160, 8, 60, 50});
         lay->legendAbove = true;
     }
     cdy = 48;                            /* (4:3: below the taller header) */

@@ -128,6 +128,7 @@ private:
     float acc = 0.0f, lastY = 0.0f, angle = 0.0f;
     bool dragged = false, popup = false;
     int count() const;
+    int lowest() const;
     int current() const;
     void step(int d);
     void menu();

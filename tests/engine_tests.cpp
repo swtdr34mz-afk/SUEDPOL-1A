@@ -525,5 +525,51 @@ int main(int argc, char **argv)
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    {   /* VOICE LIMIT: turned down while they sound, the voices above it go; then never more than that, and never silence */
+        Engine e;
+        e.prepare(48000);
+        float v[NPARAMS];
+        initSound(v);
+        v[AENV_R] = 0.1f;
+        load(e, v);
+        std::vector<float> l(512), r(512);
+        auto go = [&](float sec) {
+            double e2 = 0;
+            const int n = (int)(sec * 48000.0f / 512.0f);
+            for (int i = 0; i < n; i++) {
+                e.render(l.data(), r.data(), 512);
+                for (float x : l) e2 += std::isfinite(x) ? (double)x * x : 1e9;
+            }
+            return (float)std::sqrt(e2 / std::max(1, n * 512));
+        };
+        for (int k = 0; k < NVOICES; k++) e.noteOn(24 + k, 0.8f);
+        go(0.3f);
+        const int all = e.voicesSounding();
+        e.setVoiceLimit(3);
+        go(4.0f);
+        const int few = e.voicesSounding();
+        std::printf("  voice limit: %d voices, 3 with the limit at 3: %d\n", all, few);
+        CHECK(all > 3 && few >= 1 && few <= 3, "voice limit 3 while NVOICES keys sound");
+        for (int k = 0; k < NVOICES; k++) e.noteOff(24 + k);
+        for (int cap = 1; cap <= 5; cap++) {
+            e.setVoiceLimit(cap);
+            for (int k = 0; k < 9; k++) {
+                e.noteOn(40 + k * 3, 0.8f);
+                go(0.05f);
+                if (k & 1) e.noteOff(40 + k * 3);
+            }
+            go(1.0f);
+            const int most = e.voicesSounding();
+            const float lvl = go(0.2f);
+            CHECK(most <= std::max(cap, 1), "voice limit: more voices than it allows");
+            CHECK(lvl > 0.0005f && lvl < 2.0f, "voice limit: no sound");
+            for (int k = 0; k < 9; k++) e.noteOff(40 + k * 3);
+        }
+        go(3.0f);
+        e.setVoiceLimit(NVOICES);
+        for (int k = 0; k < NVOICES; k++) e.noteOn(24 + k, 0.8f);
+        go(0.3f);
+        CHECK(e.voicesSounding() == all, "voice limit off again: all the voices are back");
+    }
     return failures == 0 ? 0 : 1;
 }

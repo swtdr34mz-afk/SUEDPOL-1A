@@ -116,4 +116,5 @@ static const swtd::TipText kTips[] = {
     { "REVERB DRY WET", u8"Amount." },
     { "REVERB ON", u8"On/off." },
     { "REVERB TYPE", u8"Room, stage 1/2, hall 1/2." },
+    { "VOICE LIMIT", u8"Never more voices than this at once: less CPU. Kept with your project, not with the sound." },
 };
