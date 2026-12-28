@@ -3,6 +3,7 @@
 /* The factory programs: each INIT SOUND with its own settings, written "id=value" (a choice by its name, spaces as
  * "_"; a switch on/off; a knob 0..1). The morphs: mw_<target> (the wheel), mv_<target> (velocity), 0.5 none. */
 #include "nique.h"
+#include "EnvReach.h"
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -306,6 +307,8 @@ void legacyValues(int k, float *out)
     initSound(out);
     if (k >= 0 && k < N_PRESETS)
         apply(out, PRESETS[k].spec);
+    /* (made with the envelope's shorter reach: the same sound on the longer one) */
+    out[FLT_MENV] = swtd_reach_upgrade(&ENV_REACH, out[FLT_MENV]);
 }
 
 /* the factory: the INIT PATCH and three SIGNATURE sounds to learn from (WARM PAD pad, SYNTH BRASS poly, FAT BASS bass) -

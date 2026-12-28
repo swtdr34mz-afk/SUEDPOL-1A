@@ -3,6 +3,7 @@
 /* The engine: the keys (hold, sustain, the arpeggiator, poly / mono / legato, unison), the voices (oscillators,
  * filter, envelopes) at twice the host's rate, then down to it, then the effects. */
 #include "nique.h"
+#include "EnvReach.h"
 #include "fx.h"
 #include "maps.h"
 #include "waves.h"
@@ -893,7 +894,7 @@ struct Impl {
                              KB[std::min(3, std::max(0, ch(FLT_KB)))] * (x.pitch - 60.0f) / 12.0f;
         const float cutPrev = x.cutLog < 0.0f ? cutNew : x.cutLog;   /* (ramped over the step: no steps heard) */
         x.cutLog = cutNew;
-        const float fEnv = eff(FLT_MENV, vel) * 8.0f;
+        const float fEnv = eff(FLT_MENV, vel) * 8.0f + swtd_reach_more(&ENV_REACH, val[FLT_MENV]);
         float fLfo = eff(FLT_LFO, vel);
         fLfo = fLfo * fLfo * 6.0f;
         const float res = clampf(eff(FLT_RES, vel) + vc.reso, 0.0f, 1.0f), drive = eff(FLT_DRIVE, vel);

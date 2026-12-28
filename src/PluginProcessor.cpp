@@ -8,6 +8,11 @@
 #include "WindowSize.h"
 #include "PluginEditor.h"
 #include "SwtdFolder.h"
+#include "../common/SwtdReachXml.h"
+#include "../dsp/EnvReach.h"
+
+/* the ENV AMOUNT knobs: a project or a preset from before their longer reach is converted when it is read */
+static bool isEnvAmount(const juce::String &id) { return id == "flt_menv"; }
 
 using namespace nq;
 
@@ -114,6 +119,7 @@ void NiqueProcessor::keepLegacyBank()
         juce::XmlElement xml("NIQUED0PRESET");
         xml.setAttribute("name", juce::String(legacyName(k)));
         xml.setAttribute("version", 1);
+        swtd::reach::mark(xml);
         for (int i = 0; i < NPARAMS; i++)
             xml.setAttribute(PARAMS[i].id, v[(size_t)i]);
         auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(legacyName(k)) + ".nq0");
@@ -129,7 +135,7 @@ void NiqueProcessor::loadUserPresets()
     /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
     auto files = swtd::presets::files(presetFolder(), "*.nq0", {"NIQUE D0"});
     for (auto &f : files)
-        if (auto xml = juce::XmlDocument::parse(f)) {
+        if (auto xml = swtd::reach::upgraded(juce::XmlDocument::parse(f), ENV_REACH, isEnvAmount)) {
             if (!xml->hasTagName("NIQUED0PRESET"))
                 continue;
             UserPreset u;
@@ -150,6 +156,7 @@ int NiqueProcessor::writePreset(const juce::String &name)
     juce::XmlElement xml("NIQUED0PRESET");
     xml.setAttribute("name", clean);
     xml.setAttribute("version", 1);
+    swtd::reach::mark(xml);
     for (int i = 0; i < NPARAMS; i++)
         xml.setAttribute(PARAMS[i].id, raw[(size_t)i]->load());
     auto folder = presetFolder();
@@ -417,13 +424,17 @@ void NiqueProcessor::getStateInformation(juce::MemoryBlock &destData)
     state.setProperty("likes", likeData.getMemoryBlock().toBase64Encoding(), nullptr);
     state.setProperty("likePos", likePos, nullptr);
     midiLearn.save(state, *this);
-    if (auto xml = state.createXml())
+    if (auto xml = state.createXml()) {
+        swtd::reach::mark(*xml);
         copyXmlToBinary(*xml, destData);
+    }
 }
 
 void NiqueProcessor::setStateInformation(const void *data, int sizeInBytes)
 {
-    if (auto xml = getXmlFromBinary(data, sizeInBytes))
+    auto read = getXmlFromBinary(data, sizeInBytes);
+    const bool oldReach = read && !swtd::reach::isMarked(*read);
+    if (auto xml = swtd::reach::upgraded(std::move(read), ENV_REACH, isEnvAmount))
         if (xml->hasTagName(apvts.state.getType())) {
             auto state = juce::ValueTree::fromXml(*xml);
             program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
@@ -459,6 +470,8 @@ void NiqueProcessor::setStateInformation(const void *data, int sizeInBytes)
                         if (i < NPARAMS)
                             v[(size_t)i] = juce::jlimit(0.0f, paramMax(i), x);
                     }
+                    if (oldReach)
+                        v[(size_t)FLT_MENV] = swtd_reach_upgrade(&ENV_REACH, v[(size_t)FLT_MENV]);
                     likes.push_back(std::move(v));
                 }
             }
